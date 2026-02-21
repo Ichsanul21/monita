@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MONITA - Real-Time School Management</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Space Grotesk', 'sans-serif'],
+            body: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+        }
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --bg: #0a0f1a;
+      --bg-secondary: #111827;
+      --fg: #f1f5f9;
+      --fg-muted: #94a3b8;
+      --accent: #10b981;
+      --accent-secondary: #06b6d4;
+      --card: rgba(17, 24, 39, 0.8);
+      --border: rgba(148, 163, 184, 0.15);
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --info: #3b82f6;
+    }
+
+    [data-theme="light"] {
+      --bg: #f8fafc;
+      --bg-secondary: #ffffff;
+      --fg: #0f172a;
+      --fg-muted: #64748b;
+      --accent: #059669;
+      --accent-secondary: #0891b2;
+      --card: rgba(255, 255, 255, 0.95);
+      --border: rgba(15, 23, 42, 0.1);
+    }
+
+    * { font-family: 'Plus Jakarta Sans', sans-serif; box-sizing: border-box; }
+    body { background: var(--bg); color: var(--fg); min-height: 100vh; overflow-x: hidden; }
+    .font-display { font-family: 'Space Grotesk', sans-serif; }
+
+    .bg-mesh {
+      position: fixed; inset: 0; z-index: -1;
+      background: 
+        radial-gradient(ellipse 80% 50% at 20% -20%, rgba(16, 185, 129, 0.15), transparent),
+        radial-gradient(ellipse 60% 40% at 80% 100%, rgba(6, 182, 212, 0.1), transparent);
+    }
+    [data-theme="light"] .bg-mesh {
+      background: 
+        radial-gradient(ellipse 80% 50% at 20% -20%, rgba(5, 150, 105, 0.08), transparent),
+        radial-gradient(ellipse 60% 40% at 80% 100%, rgba(8, 145, 178, 0.06), transparent);
+    }
+    .grid-pattern {
+      position: fixed; inset: 0; z-index: -1;
+      background-image: 
+        linear-gradient(rgba(148, 163, 184, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.03) 1px, transparent 1px);
+      background-size: 60px 60px;
+    }
+
+    .glass-card {
+      background: var(--card); backdrop-filter: blur(20px); border: 1px solid var(--border);
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .glass-card:hover { border-color: rgba(16, 185, 129, 0.3); transform: translateY(-2px); }
+
+    /* ==================== SCROLLBAR STYLING ==================== */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.02);
+      border-radius: 10px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.3);
+      border-radius: 10px;
+      border: 2px solid transparent;
+      background-clip: padding-box;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--accent);
+      border: 2px solid transparent;
+      background-clip: padding-box;
+    }
+    /* Firefox Scrollbar */
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: rgba(148, 163, 184, 0.3) rgba(255, 255, 255, 0.02);
+    }
+
+    @keyframes slideUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes scaleIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+
+    .animate-slide-up { animation: slideUp 0.6s cubic-bezier(0.4, 0, 0.2, 1) forwards; opacity: 0; }
+    .animate-scale-in { animation: scaleIn 0.3s ease forwards; }
+
+    .stagger-1 { animation-delay: 0.1s; } .stagger-2 { animation-delay: 0.2s; } .stagger-3 { animation-delay: 0.3s; }
+    .stagger-4 { animation-delay: 0.4s; } .stagger-5 { animation-delay: 0.5s; } .stagger-6 { animation-delay: 0.6s; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+
+    .progress-ring { transform: rotate(-90deg); }
+    .progress-ring-circle { transition: stroke-dashoffset 0.5s ease; }
+
+    .stat-card { position: relative; overflow: hidden; }
+    .stat-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, var(--accent), var(--accent-secondary)); opacity: 0; transition: opacity 0.3s; }
+    .stat-card:hover::before { opacity: 1; }
+
+    .btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent-secondary)); position: relative; overflow: hidden; }
+    .btn-primary::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, rgba(255,255,255,0.2), transparent); opacity: 0; transition: opacity 0.3s; }
+    .btn-primary:hover::before { opacity: 1; }
+
+    .table-row-hover:hover { background: rgba(16, 185, 129, 0.05); }
+
+    .badge-success { background: rgba(16, 185, 129, 0.15); color: #10b981; }
+    .badge-warning { background: rgba(245, 158, 11, 0.15); color: #f59e0b; }
+    .badge-danger { background: rgba(239, 68, 68, 0.15); color: #ef4444; }
+    .badge-info { background: rgba(59, 130, 246, 0.15); color: #3b82f6; }
+
+    .chart-bar { transition: height 0.5s cubic-bezier(0.4, 0, 0.2, 1); }
+
+    .sidebar-item { position: relative; }
+    .sidebar-item.active::before { content: ''; position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 3px; height: 60%; background: var(--accent); border-radius: 0 3px 3px 0; }
+
+    .notification-dot { position: relative; }
+    .notification-dot::after { content: ''; position: absolute; top: -2px; right: -2px; width: 8px; height: 8px; background: var(--danger); border-radius: 50%; border: 2px solid var(--bg); }
+
+    .modal-backdrop { background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(4px); }
+
+    /* ==================== FORM & DROPDOWN STYLING ==================== */
+    
+    /* Common Input & Select Base */
+    input[type="text"], 
+    input[type="search"], 
+    input[type="date"], 
+    input[type="tel"], 
+    input[type="email"],
+    select {
+      background-color: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      color: var(--fg);
+      padding: 0.75rem 1rem;
+      border-radius: 0.75rem;
+      transition: all 0.2s ease;
+      outline: none;
+      width: 100%;
+    }
+
+    /* Focus State */
+    input:focus, select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15);
+      background-color: rgba(255, 255, 255, 0.08);
+    }
+
+    /* Select Specific Styling */
+    select {
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%2394a3b8' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+      background-position: right 0.75rem center;
+      background-repeat: no-repeat;
+      background-size: 1.25em 1.25em;
+      padding-right: 2.5rem; /* Space for arrow */
+      cursor: pointer;
+    }
+    
+    /* Dropdown Options Styling (Works in Chrome/Edge/Modern Browsers) */
+    select option {
+      background-color: var(--bg-secondary);
+      color: var(--fg);
+      padding: 10px;
+      border-radius: 4px;
+    }
+    
+    /* Input Date Styling */
+    input[type="date"]::-webkit-calendar-picker-indicator {
+      filter: invert(0.8);
+      cursor: pointer;
+    }
+    [data-theme="light"] input[type="date"]::-webkit-calendar-picker-indicator {
+      filter: invert(0.2);
+    }
+
+    @media (max-width: 1024px) {
+      .sidebar { transform: translateX(-100%); position: fixed; z-index: 50; height: 100vh; }
+      .sidebar.open { transform: translateX(0); }
+    }
+    @media print { .no-print { display: none !important; } }
+
+    /* Subject tag colors */
+    .subject-math { background: rgba(16, 185, 129, 0.15); color: #10b981; }
+    .subject-indonesian { background: rgba(6, 182, 212, 0.15); color: #06b6d4; }
+    .subject-english { background: rgba(139, 92, 246, 0.15); color: #8b5cf6; }
+    .subject-science { background: rgba(245, 158, 11, 0.15); color: #f59e0b; }
+  </style>
+</head>
+<body class="antialiased">
+  <div class="bg-mesh"></div>
+  <div class="grid-pattern"></div>
+
+  <!-- Mobile Menu Toggle -->
+  <button id="mobileMenuBtn" class="lg:hidden fixed top-4 left-4 z-50 p-2 rounded-lg glass-card no-print" aria-label="Toggle menu">
+    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+  </button>
+
+  <div class="flex min-h-screen">
+    <!-- Sidebar -->
+    <aside id="sidebar" class="sidebar w-72 glass-card border-r border-l-0 border-t-0 border-b-0 flex flex-col no-print transition-transform duration-300">
+      <!-- Logo -->
+      <div class="p-6 border-b" style="border-color: var(--border)">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-cyan-500 flex items-center justify-center">
+            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+          </div>
+          <div>
+            <h1 class="font-display font-bold text-xl" style="color: var(--fg)">MONITA</h1>
+            <p class="text-xs" style="color: var(--fg-muted)">School Management</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Navigation -->
+      <nav class="flex-1 p-4 space-y-1 overflow-y-auto">
+        <button onclick="switchTab('dashboard')" data-tab="dashboard" class="sidebar-item active w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all hover:bg-white/5">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z"/></svg>
+          <span class="font-medium">Dashboard</span>
+        </button>
+
+        <div class="pt-4 pb-2">
+          <p class="px-4 text-xs font-semibold uppercase tracking-wider" style="color: var(--fg-muted)">MONITA Core</p>
+        </div>
+
+        <button onclick="switchTab('students')" data-tab="students" class="sidebar-item w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all hover:bg-white/5">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+          <span class="font-medium">Data Siswa</span>
+        </button>
+
+        <button onclick="switchTab('teachers')" data-tab="teachers" class="sidebar-item w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all hover:bg-white/5">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+          <span class="font-medium">Data Guru</span>
+        </button>
+
+        <button onclick="switchTab('classes')" data-tab="classes" class="sidebar-item w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all hover:bg-white/5">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+          <span class="font-medium">Kelas</span>
+        </button>
+
+        <button onclick="switchTab('attendance')" data-tab="attendance" class="sidebar-item w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all hover:bg-white/5">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+          <span class="font-medium">Absensi</span>
+        </button>
+
+        <div class="pt-4 pb-2">
+          <p class="px-4 text-xs font-semibold uppercase tracking-wider" style="color: var(--fg-muted)">MONITA Track</p>
+        </div>
+
+        <button onclick="switchTab('tracking')" data-tab="tracking" class="sidebar-item w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all hover:bg-white/5">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+          <span class="font-medium">Perkembangan</span>
+        </button>
+
+        <div class="pt-4 pb-2">
+          <p class="px-4 text-xs font-semibold uppercase tracking-wider" style="color: var(--fg-muted)">MONITA Finance</p>
+        </div>
+
+        <button onclick="switchTab('finance')" data-tab="finance" class="sidebar-item w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all hover:bg-white/5">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <span class="font-medium">Keuangan & SPP</span>
+        </button>
+
+        <div class="pt-4 pb-2">
+          <p class="px-4 text-xs font-semibold uppercase tracking-wider" style="color: var(--fg-muted)">MONITA Connect</p>
+        </div>
+
+        <button onclick="switchTab('messages')" data-tab="messages" class="sidebar-item w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all hover:bg-white/5">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+          <span class="font-medium">Pesan</span>
+          <span class="ml-auto bg-emerald-500 text-white text-xs px-2 py-0.5 rounded-full">3</span>
+        </button>
+      </nav>
+
+      <!-- User Profile -->
+      <div class="p-4 border-t" style="border-color: var(--border)">
+        <div class="flex items-center gap-3 p-2">
+          <div class="w-10 h-10 rounded-full bg-gradient-to-br from-emerald-400 to-cyan-400 flex items-center justify-center font-bold text-white">A</div>
+          <div class="flex-1 min-w-0">
+            <p class="font-medium text-sm truncate" style="color: var(--fg)">Admin Sekolah</p>
+            <p class="text-xs truncate" style="color: var(--fg-muted)">admin@school.id</p>
+          </div>
+          <button onclick="toggleTheme()" class="p-2 rounded-lg hover:bg-white/5 transition-colors" aria-label="Toggle theme">
+            <svg id="themeIcon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 lg:ml-0 overflow-x-hidden">
+      <!-- Header -->
+      <header class="sticky top-0 z-40 glass-card border-t-0 border-l-0 border-r-0 no-print">
+        <div class="flex items-center justify-between px-4 lg:px-8 py-4">
+          <div class="lg:hidden w-10"></div>
+          <div class="flex-1 max-w-xl mx-4">
+            <div class="relative">
+              <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5" style="color: var(--fg-muted)" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+              <input type="search" placeholder="Cari siswa, guru, kelas..." class="w-full">
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button class="notification-dot p-2.5 rounded-xl hover:bg-white/5 transition-colors relative" aria-label="Notifications">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+            </button>
+            <div class="hidden sm:block text-right ml-2">
+              <p class="text-sm font-medium" style="color: var(--fg)">Selamat Datang!</p>
+              <p class="text-xs" style="color: var(--fg-muted)" id="currentDate"></p>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Content Container -->
+      <div class="p-4 lg:p-8">
+        
+        <!-- ==================== DASHBOARD TAB ==================== -->
+        <section id="tab-dashboard" class="tab-content">
+          <div class="glass-card rounded-2xl p-6 lg:p-8 mb-8 relative overflow-hidden opacity-0 animate-slide-up">
+            <div class="absolute top-0 right-0 w-64 h-64 bg-gradient-to-br from-emerald-500/20 to-cyan-500/20 rounded-full blur-3xl"></div>
+            <div class="relative z-10">
+              <h2 class="font-display text-2xl lg:text-3xl font-bold mb-2" style="color: var(--fg)">Dashboard MONITA</h2>
+              <p class="text-lg" style="color: var(--fg-muted)">Pantau semua aktivitas sekolah dalam satu tampilan real-time</p>
+            </div>
+          </div>
+
+          <!-- Stats Grid -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6 mb-8">
+            <div class="stat-card glass-card rounded-2xl p-5 opacity-0 animate-slide-up stagger-1">
+              <div class="flex items-center justify-between mb-4">
+                <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-emerald-500 to-emerald-600 flex items-center justify-center"><svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg></div>
+                <span class="text-xs font-medium px-2 py-1 rounded-full badge-success">+12%</span>
+              </div>
+              <p class="text-sm mb-1" style="color: var(--fg-muted)">Total Siswa</p>
+              <p class="font-display text-3xl font-bold" style="color: var(--fg)">1,247</p>
+            </div>
+
+            <div class="stat-card glass-card rounded-2xl p-5 opacity-0 animate-slide-up stagger-2">
+              <div class="flex items-center justify-between mb-4">
+                <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-cyan-500 to-cyan-600 flex items-center justify-center"><svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg></div>
+                <span class="text-xs font-medium px-2 py-1 rounded-full badge-info">+5</span>
+              </div>
+              <p class="text-sm mb-1" style="color: var(--fg-muted)">Total Guru</p>
+              <p class="font-display text-3xl font-bold" style="color: var(--fg)">86</p>
+            </div>
+
+            <div class="stat-card glass-card rounded-2xl p-5 opacity-0 animate-slide-up stagger-3">
+              <div class="flex items-center justify-between mb-4">
+                <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-amber-500 to-amber-600 flex items-center justify-center"><svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></div>
+                <span class="text-xs font-medium px-2 py-1 rounded-full badge-warning">85%</span>
+              </div>
+              <p class="text-sm mb-1" style="color: var(--fg-muted)">SPP Terbayar</p>
+              <p class="font-display text-3xl font-bold" style="color: var(--fg)">Rp 89.5M</p>
+            </div>
+
+            <div class="stat-card glass-card rounded-2xl p-5 opacity-0 animate-slide-up stagger-4">
+              <div class="flex items-center justify-between mb-4">
+                <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-violet-500 to-violet-600 flex items-center justify-center"><svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg></div>
+              </div>
+              <p class="text-sm mb-1" style="color: var(--fg-muted)">Total Kelas</p>
+              <p class="font-display text-3xl font-bold" style="color: var(--fg)">42</p>
+            </div>
+          </div>
+
+          <!-- NEW: Daily Stats -->
+          <div class="grid lg:grid-cols-2 gap-6 mb-8">
+            <div class="glass-card rounded-2xl p-6 opacity-0 animate-slide-up stagger-5">
+              <div class="flex items-center gap-4 mb-4">
+                <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-rose-500 to-pink-600 flex items-center justify-center text-white">
+                   <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                </div>
+                <div>
+                  <p class="text-sm" style="color: var(--fg-muted)">Siswa Masuk Hari Ini</p>
+                  <p class="font-display text-3xl font-bold" style="color: var(--fg)">1,180</p>
+                </div>
+              </div>
+              <div class="flex justify-between text-xs mb-1">
+                 <span style="color: var(--fg-muted)">Kehadiran</span>
+                 <span style="color: var(--accent)">94.6%</span>
+              </div>
+              <div class="h-2 rounded-full bg-white/10">
+                 <div class="h-full rounded-full bg-rose-500" style="width: 94.6%"></div>
+              </div>
+            </div>
+
+            <div class="glass-card rounded-2xl p-6 opacity-0 animate-slide-up stagger-6">
+               <div class="flex items-center gap-4 mb-4">
+                <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-indigo-500 to-blue-600 flex items-center justify-center text-white">
+                   <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+                </div>
+                <div>
+                  <p class="text-sm" style="color: var(--fg-muted)">Guru Masuk Hari Ini</p>
+                  <p class="font-display text-3xl font-bold" style="color: var(--fg)">82</p>
+                </div>
+              </div>
+              <div class="flex justify-between text-xs mb-1">
+                 <span style="color: var(--fg-muted)">Kehadiran</span>
+                 <span style="color: var(--accent)">95.3%</span>
+              </div>
+              <div class="h-2 rounded-full bg-white/10">
+                 <div class="h-full rounded-full bg-indigo-500" style="width: 95.3%"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Charts Row -->
+          <div class="grid lg:grid-cols-2 gap-6 mb-8">
+            <div class="glass-card rounded-2xl p-6 opacity-0 animate-slide-up stagger-3">
+              <div class="flex items-center justify-between mb-6">
+                <h3 class="font-display font-semibold text-lg" style="color: var(--fg)">Kehadiran Mingguan</h3>
+                <select class="bg-transparent border rounded-lg px-3 py-1.5 text-sm"><option>Minggu Ini</option><option>Minggu Lalu</option></select>
+              </div>
+              <div class="flex items-end justify-between gap-2 h-48">
+                <div class="flex-1 flex flex-col items-center gap-2"><div class="w-full bg-emerald-500/80 rounded-t-lg chart-bar" style="height: 85%"></div><span class="text-xs" style="color: var(--fg-muted)">Sen</span></div>
+                <div class="flex-1 flex flex-col items-center gap-2"><div class="w-full bg-emerald-500/80 rounded-t-lg chart-bar" style="height: 92%"></div><span class="text-xs" style="color: var(--fg-muted)">Sel</span></div>
+                <div class="flex-1 flex flex-col items-center gap-2"><div class="w-full bg-emerald-500/80 rounded-t-lg chart-bar" style="height: 78%"></div><span class="text-xs" style="color: var(--fg-muted)">Rab</span></div>
+                <div class="flex-1 flex flex-col items-center gap-2"><div class="w-full bg-emerald-500/80 rounded-t-lg chart-bar" style="height: 95%"></div><span class="text-xs" style="color: var(--fg-muted)">Kam</span></div>
+                <div class="flex-1 flex flex-col items-center gap-2"><div class="w-full bg-cyan-500/80 rounded-t-lg chart-bar" style="height: 88%"></div><span class="text-xs" style="color: var(--fg-muted)">Jum</span></div>
+                <div class="flex-1 flex flex-col items-center gap-2"><div class="w-full bg-slate-500/40 rounded-t-lg chart-bar" style="height: 30%"></div><span class="text-xs" style="color: var(--fg-muted)">Sab</span></div>
+              </div>
+            </div>
+
+            <div class="glass-card rounded-2xl p-6 opacity-0 animate-slide-up stagger-4">
+              <h3 class="font-display font-semibold text-lg mb-6" style="color: var(--fg)">Distribusi Prestasi</h3>
+              <div class="flex items-center justify-center gap-8">
+                <div class="relative">
+                  <svg class="w-40 h-40 progress-ring" viewBox="0 0 100 100">
+                    <circle cx="50" cy="50" r="40" fill="none" stroke="rgba(148, 163, 184, 0.2)" stroke-width="12"/>
+                    <circle cx="50" cy="50" r="40" fill="none" stroke="#10b981" stroke-width="12" stroke-dasharray="251.2" stroke-dashoffset="50" stroke-linecap="round" class="progress-ring-circle"/>
+                    <circle cx="50" cy="50" r="28" fill="none" stroke="rgba(148, 163, 184, 0.2)" stroke-width="8"/>
+                    <circle cx="50" cy="50" r="28" fill="none" stroke="#06b6d4" stroke-width="8" stroke-dasharray="175.84" stroke-dashoffset="44" stroke-linecap="round" class="progress-ring-circle"/>
+                  </svg>
+                  <div class="absolute inset-0 flex items-center justify-center flex-col"><span class="font-display text-2xl font-bold" style="color: var(--fg)">78%</span><span class="text-xs" style="color: var(--fg-muted)">Tuntas</span></div>
+                </div>
+                <div class="space-y-3">
+                  <div class="flex items-center gap-3"><div class="w-3 h-3 rounded-full bg-emerald-500"></div><span class="text-sm" style="color: var(--fg-muted)">Sangat Baik (45%)</span></div>
+                  <div class="flex items-center gap-3"><div class="w-3 h-3 rounded-full bg-cyan-500"></div><span class="text-sm" style="color: var(--fg-muted)">Baik (33%)</span></div>
+                  <div class="flex items-center gap-3"><div class="w-3 h-3 rounded-full bg-amber-500"></div><span class="text-sm" style="color: var(--fg-muted)">Cukup (15%)</span></div>
+                  <div class="flex items-center gap-3"><div class="w-3 h-3 rounded-full bg-red-500"></div><span class="text-sm" style="color: var(--fg-muted)">Perlu Bimbingan (7%)</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Recent Activities & Top Students -->
+          <div class="grid lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 glass-card rounded-2xl p-6 opacity-0 animate-slide-up stagger-4">
+              <h3 class="font-display font-semibold text-lg mb-6" style="color: var(--fg)">Aktivitas Terkini</h3>
+              <div class="space-y-4">
+                <div class="flex items-start gap-4 p-3 rounded-xl hover:bg-white/5 transition-colors">
+                  <div class="w-10 h-10 rounded-full bg-emerald-500/20 flex items-center justify-center flex-shrink-0"><svg class="w-5 h-5 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></div>
+                  <div class="flex-1 min-w-0"><p class="font-medium" style="color: var(--fg)">Pembayaran SPP diterima</p><p class="text-sm" style="color: var(--fg-muted)">Ahmad Fauzan - Kelas 10A • Rp 450.000</p></div><span class="text-xs" style="color: var(--fg-muted)">5 menit lalu</span>
+                </div>
+                <div class="flex items-start gap-4 p-3 rounded-xl hover:bg-white/5 transition-colors">
+                  <div class="w-10 h-10 rounded-full bg-cyan-500/20 flex items-center justify-center flex-shrink-0"><svg class="w-5 h-5 text-cyan-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg></div>
+                  <div class="flex-1 min-w-0"><p class="font-medium" style="color: var(--fg)">Nilai UTS sudah diinput</p><p class="text-sm" style="color: var(--fg-muted)">Matematika Kelas 11 • 32 siswa</p></div><span class="text-xs" style="color: var(--fg-muted)">15 menit lalu</span>
+                </div>
+                <div class="flex items-start gap-4 p-3 rounded-xl hover:bg-white/5 transition-colors">
+                  <div class="w-10 h-10 rounded-full bg-amber-500/20 flex items-center justify-center flex-shrink-0"><svg class="w-5 h-5 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg></div>
+                  <div class="flex-1 min-w-0"><p class="font-medium" style="color: var(--fg)">Siswa izin tidak hadir</p><p class="text-sm" style="color: var(--fg-muted)">Siti Nurhaliza - Kelas 9B • Sakit</p></div><span class="text-xs" style="color: var(--fg-muted)">1 jam lalu</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="glass-card rounded-2xl p-6 opacity-0 animate-slide-up stagger-5">
+              <h3 class="font-display font-semibold text-lg mb-6" style="color: var(--fg)">Siswa Berprestasi</h3>
+              <div class="space-y-4">
+                <div class="flex items-center gap-3 p-2 rounded-xl hover:bg-white/5 transition-colors"><span class="font-display font-bold text-lg w-6" style="color: var(--accent)">1</span><div class="w-10 h-10 rounded-full bg-gradient-to-br from-amber-400 to-amber-500 flex items-center justify-center font-bold text-white text-sm">AN</div><div class="flex-1 min-w-0"><p class="font-medium text-sm truncate" style="color: var(--fg)">Anisa Nurrahma</p><p class="text-xs" style="color: var(--fg-muted)">Kelas 12A • 95.4</p></div></div>
+                <div class="flex items-center gap-3 p-2 rounded-xl hover:bg-white/5 transition-colors"><span class="font-display font-bold text-lg w-6" style="color: var(--fg-muted)">2</span><div class="w-10 h-10 rounded-full bg-gradient-to-br from-slate-300 to-slate-400 flex items-center justify-center font-bold text-slate-700 text-sm">RF</div><div class="flex-1 min-w-0"><p class="font-medium text-sm truncate" style="color: var(--fg)">Rizky Firmansyah</p><p class="text-xs" style="color: var(--fg-muted)">Kelas 11A • 94.2</p></div></div>
+                <div class="flex items-center gap-3 p-2 rounded-xl hover:bg-white/5 transition-colors"><span class="font-display font-bold text-lg w-6" style="color: var(--fg-muted)">3</span><div class="w-10 h-10 rounded-full bg-gradient-to-br from-amber-600 to-amber-700 flex items-center justify-center font-bold text-white text-sm">DA</div><div class="flex-1 min-w-0"><p class="font-medium text-sm truncate" style="color: var(--fg)">Dewi Anggraini</p><p class="text-xs" style="color: var(--fg-muted)">Kelas 10B • 93.8</p></div></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== STUDENTS TAB ==================== -->
+        <section id="tab-students" class="tab-content hidden">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
+            <div><h2 class="font-display text-2xl font-bold" style="color: var(--fg)">Data Siswa</h2><p style="color: var(--fg-muted)">Kelola data siswa secara terintegrasi</p></div>
+            <button onclick="openStudentModal()" class="btn-primary px-6 py-3 rounded-xl font-medium text-white flex items-center gap-2 transition-transform hover:scale-105"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>Tambah Siswa</button>
+          </div>
+          <div class="glass-card rounded-2xl p-4 mb-6 flex flex-wrap gap-4 items-center">
+            <div class="flex-1 min-w-[200px]"><input type="text" id="studentSearch" onkeyup="renderStudents()" placeholder="Cari nama siswa..."></div>
+            <select id="classFilter" onchange="renderStudents()"><option value="">Semua Kelas</option><option value="7A">Kelas 7A</option><option value="10A">Kelas 10A</option><option value="11A">Kelas 11A</option><option value="12A">Kelas 12A</option></select>
+            <select id="statusFilter" onchange="renderStudents()"><option value="">Semua Status</option><option value="active">Aktif</option><option value="inactive">Tidak Aktif</option></select>
+          </div>
+          <div class="glass-card rounded-2xl overflow-hidden">
+            <div class="overflow-x-auto"><table class="w-full"><thead><tr class="border-b" style="border-color: var(--border)"><th class="text-left px-6 py-4 font-semibold text-sm" style="color: var(--fg-muted)">Siswa</th><th class="text-left px-6 py-4 font-semibold text-sm" style="color: var(--fg-muted)">NIS</th><th class="text-left px-6 py-4 font-semibold text-sm" style="color: var(--fg-muted)">Kelas</th><th class="text-left px-6 py-4 font-semibold text-sm" style="color: var(--fg-muted)">Status</th><th class="text-center px-6 py-4 font-semibold text-sm" style="color: var(--fg-muted)">Aksi</th></tr></thead><tbody id="studentsTableBody"></tbody></table></div>
+            <div class="flex items-center justify-between px-6 py-4 border-t" style="border-color: var(--border)"><p class="text-sm" style="color: var(--fg-muted)">Menampilkan 1-10 dari <span id="totalStudents">0</span> siswa</p></div>
+          </div>
+        </section>
+
+        <!-- ==================== TEACHERS TAB ==================== -->
+        <section id="tab-teachers" class="tab-content hidden">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
+            <div><h2 class="font-display text-2xl font-bold" style="color: var(--fg)">Data Guru</h2><p style="color: var(--fg-muted)">Kelola data guru dan tenaga pendidik</p></div>
+            <button onclick="openTeacherModal()" class="btn-primary px-6 py-3 rounded-xl font-medium text-white flex items-center gap-2 transition-transform hover:scale-105"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>Tambah Guru</button>
+          </div>
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            <div class="glass-card rounded-xl p-4 opacity-0 animate-slide-up stagger-1"><div class="flex items-center gap-3"><div class="w-10 h-10 rounded-lg bg-emerald-500/20 flex items-center justify-center"><svg class="w-5 h-5 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg></div><div><p class="text-xs" style="color: var(--fg-muted)">Total Guru</p><p class="font-display text-xl font-bold" style="color: var(--fg)">86</p></div></div></div>
+            <div class="glass-card rounded-xl p-4 opacity-0 animate-slide-up stagger-2"><div class="flex items-center gap-3"><div class="w-10 h-10 rounded-lg bg-cyan-500/20 flex items-center justify-center"><svg class="w-5 h-5 text-cyan-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></div><div><p class="text-xs" style="color: var(--fg-muted)">Guru Aktif</p><p class="font-display text-xl font-bold" style="color: var(--fg)">82</p></div></div></div>
+            <div class="glass-card rounded-xl p-4 opacity-0 animate-slide-up stagger-3"><div class="flex items-center gap-3"><div class="w-10 h-10 rounded-lg bg-amber-500/20 flex items-center justify-center"><svg class="w-5 h-5 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg></div><div><p class="text-xs" style="color: var(--fg-muted)">Wali Kelas</p><p class="font-display text-xl font-bold" style="color: var(--fg)">24</p></div></div></div>
+            <div class="glass-card rounded-xl p-4 opacity-0 animate-slide-up stagger-4"><div class="flex items-center gap-3"><div class="w-10 h-10 rounded-lg bg-violet-500/20 flex items-center justify-center"><svg class="w-5 h-5 text-violet-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg></div><div><p class="text-xs" style="color: var(--fg-muted)">Mata Pelajaran</p><p class="font-display text-xl font-bold" style="color: var(--fg)">12</p></div></div></div>
+          </div>
+          <div class="glass-card rounded-2xl p-4 mb-6 flex flex-wrap gap-4 items-center">
+            <div class="flex-1 min-w-[200px]"><input type="text" id="teacherSearch" onkeyup="filterTeachers()" placeholder="Cari nama guru..."></div>
+            <select id="subjectFilter" onchange="filterTeachers()"><option value="">Semua Mapel</option><option value="Matematika">Matematika</option><option value="Bahasa Indonesia">Bahasa Indonesia</option><option value="IPA">IPA</option></select>
+            <select id="teacherStatusFilter" onchange="filterTeachers()"><option value="">Semua Status</option><option value="active">Aktif</option><option value="inactive">Tidak Aktif</option></select>
+          </div>
+          <div class="glass-card rounded-2xl overflow-hidden">
+            <div class="overflow-x-auto"><table class="w-full"><thead><tr class="border-b" style="border-color: var(--border)"><th class="text-left px-6 py-4 font-semibold text-sm" style="color: var(--fg-muted)">Guru</th><th class="text-left px-6 py-4 font-semibold text-sm" style="color: var(--fg-muted)">NIP</th><th class="text-left px-6 py-4 font-semibold text-sm" style="color: var(--fg-muted)">Mata Pelajaran</th><th class="text-left px-6 py-4 font-semibold text-sm" style="color: var(--fg-muted)">Wali Kelas</th><th class="text-left px-6 py-4 font-semibold text-sm" style="color: var(--fg-muted)">Status</th><th class="text-center px-6 py-4 font-semibold text-sm" style="color: var(--fg-muted)">Aksi</th></tr></thead><tbody id="teachersTableBody"></tbody></table></div>
+            <div class="flex items-center justify-between px-6 py-4 border-t" style="border-color: var(--border)"><p class="text-sm" style="color: var(--fg-muted)">Menampilkan <span id="totalTeachers">0</span> guru</p></div>
+          </div>
+        </section>
+
+        <!-- ==================== CLASSES TAB ==================== -->
+        <section id="tab-classes" class="tab-content hidden">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
+            <div><h2 class="font-display text-2xl font-bold" style="color: var(--fg)">Manajemen Kelas</h2><p style="color: var(--fg-muted)">Daftar kelas dan wali kelas</p></div>
+            <button onclick="openClassModal()" class="btn-primary px-6 py-3 rounded-xl font-medium text-white flex items-center gap-2 transition-transform hover:scale-105"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>Tambah Kelas</button>
+          </div>
+          <div id="classesGrid" class="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"></div>
+        </section>
+
+        <!-- ==================== ATTENDANCE TAB ==================== -->
+        <section id="tab-attendance" class="tab-content hidden">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
+            <div><h2 class="font-display text-2xl font-bold" style="color: var(--fg)">Absensi Harian</h2><p style="color: var(--fg-muted)">Kelola kehadiran siswa</p></div>
+            <div class="flex items-center gap-4">
+              <input type="date" id="attendanceDate">
+              <select id="attendanceClass" onchange="loadAttendance()"><option value="10A">Kelas 10A</option><option value="11A">Kelas 11A</option><option value="12A">Kelas 12A</option></select>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
+            <div class="glass-card rounded-xl p-4 text-center"><p class="font-display text-2xl font-bold text-emerald-500" id="presentCount">28</p><p class="text-sm" style="color: var(--fg-muted)">Hadir</p></div>
+            <div class="glass-card rounded-xl p-4 text-center"><p class="font-display text-2xl font-bold text-amber-500" id="sickCount">2</p><p class="text-sm" style="color: var(--fg-muted)">Sakit</p></div>
+            <div class="glass-card rounded-xl p-4 text-center"><p class="font-display text-2xl font-bold text-cyan-500" id="permissionCount">1</p><p class="text-sm" style="color: var(--fg-muted)">Izin</p></div>
+            <div class="glass-card rounded-xl p-4 text-center"><p class="font-display text-2xl font-bold text-red-500" id="absentCount">1</p><p class="text-sm" style="color: var(--fg-muted)">Alpha</p></div>
+            <div class="glass-card rounded-xl p-4 text-center col-span-2 lg:col-span-1"><p class="font-display text-2xl font-bold" style="color: var(--fg)" id="totalAttendance">32</p><p class="text-sm" style="color: var(--fg-muted)">Total</p></div>
+          </div>
+          <div class="glass-card rounded-2xl overflow-hidden">
+            <div class="overflow-x-auto"><table class="w-full"><thead><tr class="border-b" style="border-color: var(--border)"><th class="text-left px-6 py-4 font-semibold text-sm" style="color: var(--fg-muted)">No</th><th class="text-left px-6 py-4 font-semibold text-sm" style="color: var(--fg-muted)">Nama Siswa</th><th class="text-center px-6 py-4 font-semibold text-sm" style="color: var(--fg-muted)">Hadir</th><th class="text-center px-6 py-4 font-semibold text-sm" style="color: var(--fg-muted)">Sakit</th><th class="text-center px-6 py-4 font-semibold text-sm" style="color: var(--fg-muted)">Izin</th><th class="text-center px-6 py-4 font-semibold text-sm" style="color: var(--fg-muted)">Alpha</th></tr></thead><tbody id="attendanceTableBody"></tbody></table></div>
+            <div class="p-4 border-t flex justify-end" style="border-color: var(--border)"><button onclick="saveAttendance()" class="btn-primary px-6 py-3 rounded-xl font-medium text-white transition-transform hover:scale-105">Simpan Absensi</button></div>
+          </div>
+        </section>
+
+        <!-- ==================== TRACKING TAB ==================== -->
+        <section id="tab-tracking" class="tab-content hidden">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
+            <div><h2 class="font-display text-2xl font-bold" style="color: var(--fg)">Monitoring Perkembangan</h2><p style="color: var(--fg-muted)">Pantau progress siswa berbasis indikator</p></div>
+            <select id="trackingStudent" onchange="loadStudentProgress()"></select>
+          </div>
+          <div class="glass-card rounded-2xl p-6 mb-6">
+            <div class="flex flex-col lg:flex-row gap-6">
+              <div class="flex items-center gap-4">
+                <div class="w-20 h-20 rounded-2xl bg-gradient-to-br from-emerald-400 to-cyan-400 flex items-center justify-center font-display font-bold text-2xl text-white" id="studentAvatar">AN</div>
+                <div><h3 class="font-display text-xl font-bold" style="color: var(--fg)" id="studentName">Anisa Nurrahma</h3><p style="color: var(--fg-muted)" id="studentClassInfo">Kelas 12A • NIS: 2024001</p></div>
+              </div>
+              <div class="flex-1 grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="text-center p-3 rounded-xl" style="background: rgba(16, 185, 129, 0.1)"><p class="font-display text-2xl font-bold text-emerald-500" id="avgScore">95.4</p><p class="text-xs" style="color: var(--fg-muted)">Rata-rata Nilai</p></div>
+                <div class="text-center p-3 rounded-xl" style="background: rgba(6, 182, 212, 0.1)"><p class="font-display text-2xl font-bold text-cyan-500" id="attendanceRate">98%</p><p class="text-xs" style="color: var(--fg-muted)">Kehadiran</p></div>
+                <div class="text-center p-3 rounded-xl" style="background: rgba(245, 158, 11, 0.1)"><p class="font-display text-2xl font-bold text-amber-500" id="ranking">1</p><p class="text-xs" style="color: var(--fg-muted)">Ranking</p></div>
+                <div class="text-center p-3 rounded-xl" style="background: rgba(139, 92, 246, 0.1)"><p class="font-display text-2xl font-bold text-violet-500" id="achievementCount">5</p><p class="text-xs" style="color: var(--fg-muted)">Prestasi</p></div>
+              </div>
+            </div>
+          </div>
+          <div class="grid lg:grid-cols-2 gap-6 mb-6">
+            <div class="glass-card rounded-2xl p-6"><h3 class="font-display font-semibold text-lg mb-6" style="color: var(--fg)">Progress Per Mata Pelajaran</h3><div class="space-y-4" id="subjectProgress"></div></div>
+            <div class="glass-card rounded-2xl p-6"><h3 class="font-display font-semibold text-lg mb-6" style="color: var(--fg)">Indikator Perkembangan</h3><div class="space-y-4" id="indicatorProgress"></div></div>
+          </div>
+          <div class="glass-card rounded-2xl p-6"><h3 class="font-display font-semibold text-lg mb-6" style="color: var(--fg)">Catatan Observasi Guru</h3><div class="space-y-4" id="observationNotes"></div></div>
+        </section>
+
+        <!-- ==================== FINANCE TAB ==================== -->
+        <section id="tab-finance" class="tab-content hidden">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
+            <div><h2 class="font-display text-2xl font-bold" style="color: var(--fg)">Keuangan & SPP</h2><p style="color: var(--fg-muted)">Manajemen pembayaran dan laporan keuangan</p></div>
+          </div>
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            <div class="glass-card rounded-2xl p-5"><div class="flex items-center gap-3 mb-3"><div class="w-10 h-10 rounded-xl bg-emerald-500/20 flex items-center justify-center"><svg class="w-5 h-5 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></div><span class="text-sm" style="color: var(--fg-muted)">Total Tagihan</span></div><p class="font-display text-2xl font-bold" style="color: var(--fg)">Rp 105.5M</p></div>
+            <div class="glass-card rounded-2xl p-5"><div class="flex items-center gap-3 mb-3"><div class="w-10 h-10 rounded-xl bg-cyan-500/20 flex items-center justify-center"><svg class="w-5 h-5 text-cyan-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></div><span class="text-sm" style="color: var(--fg-muted)">Sudah Bayar</span></div><p class="font-display text-2xl font-bold text-emerald-500">Rp 89.5M</p></div>
+            <div class="glass-card rounded-2xl p-5"><div class="flex items-center gap-3 mb-3"><div class="w-10 h-10 rounded-xl bg-amber-500/20 flex items-center justify-center"><svg class="w-5 h-5 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></div><span class="text-sm" style="color: var(--fg-muted)">Tunggakan</span></div><p class="font-display text-2xl font-bold text-amber-500">Rp 16M</p></div>
+            <div class="glass-card rounded-2xl p-5"><div class="flex items-center gap-3 mb-3"><div class="w-10 h-10 rounded-xl bg-violet-500/20 flex items-center justify-center"><svg class="w-5 h-5 text-violet-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg></div><span class="text-sm" style="color: var(--fg-muted)">Siswa Tunggakan</span></div><p class="font-display text-2xl font-bold" style="color: var(--fg)">187</p></div>
+          </div>
+          <div class="glass-card rounded-2xl overflow-hidden">
+            <div class="overflow-x-auto"><table class="w-full"><thead><tr class="border-b" style="border-color: var(--border)"><th class="text-left px-6 py-4 font-semibold text-sm" style="color: var(--fg-muted)">Siswa</th><th class="text-left px-6 py-4 font-semibold text-sm" style="color: var(--fg-muted)">Bulan</th><th class="text-left px-6 py-4 font-semibold text-sm" style="color: var(--fg-muted)">Nominal</th><th class="text-left px-6 py-4 font-semibold text-sm" style="color: var(--fg-muted)">Status</th></tr></thead><tbody id="financeTableBody"></tbody></table></div>
+          </div>
+        </section>
+
+        <!-- ==================== MESSAGES TAB ==================== -->
+        <section id="tab-messages" class="tab-content hidden">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
+            <div><h2 class="font-display text-2xl font-bold" style="color: var(--fg)">MONITA Connect</h2><p style="color: var(--fg-muted)">Komunikasi real-time dengan orang tua</p></div>
+          </div>
+          <div class="grid lg:grid-cols-3 gap-6">
+            <div class="glass-card rounded-2xl overflow-hidden">
+              <div class="p-4 border-b" style="border-color: var(--border)"><input type="text" placeholder="Cari percakapan..."></div>
+              <div class="divide-y" style="border-color: var(--border)" id="conversationList"></div>
+            </div>
+            <div class="lg:col-span-2 glass-card rounded-2xl flex flex-col" style="height: 600px">
+              <div class="p-4 border-b flex items-center gap-4" style="border-color: var(--border)">
+                <div class="w-12 h-12 rounded-full bg-gradient-to-br from-emerald-400 to-cyan-400 flex items-center justify-center font-bold text-white">BH</div>
+                <div class="flex-1"><p class="font-medium" style="color: var(--fg)">Bapak Hendra</p><p class="text-sm" style="color: var(--fg-muted)">Orang tua Anisa Nurrahma - 12A</p></div>
+              </div>
+              <div class="flex-1 overflow-y-auto p-4 space-y-4" id="chatMessages"></div>
+              <div class="p-4 border-t" style="border-color: var(--border)">
+                <div class="flex gap-3">
+                  <input type="text" id="messageInput" placeholder="Ketik pesan...">
+                  <button onclick="sendMessage()" class="btn-primary px-6 py-3 rounded-xl font-medium text-white transition-transform hover:scale-105"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg></button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- Modals -->
+  <div id="studentModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4"><div class="modal-backdrop absolute inset-0" onclick="closeStudentModal()"></div><div class="glass-card rounded-2xl w-full max-w-lg relative z-10 animate-scale-in"><div class="p-6 border-b" style="border-color: var(--border)"><h3 class="font-display text-xl font-bold" style="color: var(--fg)" id="studentModalTitle">Tambah Siswa</h3></div><form id="studentForm" class="p-6 space-y-4"><input type="hidden" id="studentIdInput"><div><label class="block text-sm mb-1">Nama</label><input type="text" id="studentNameInput" required></div><div class="grid grid-cols-2 gap-4"><div><label class="block text-sm mb-1">NIS</label><input type="text" id="studentNisInput" required></div><div><label class="block text-sm mb-1">Kelas</label><select id="studentClassInput" required><option value="10A">10A</option><option value="11A">11A</option><option value="12A">12A</option></select></div></div><div><label class="block text-sm mb-1">Status</label><select id="studentStatusInput"><option value="active">Aktif</option><option value="inactive">Non-Aktif</option></select></div></form><div class="p-6 border-t flex gap-3 justify-end" style="border-color: var(--border)"><button onclick="closeStudentModal()" class="px-6 py-3 rounded-xl font-medium border" style="border-color: var(--border)">Batal</button><button onclick="saveStudent()" class="btn-primary px-6 py-3 rounded-xl font-medium text-white">Simpan</button></div></div></div>
+  
+  <div id="teacherModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4"><div class="modal-backdrop absolute inset-0" onclick="closeTeacherModal()"></div><div class="glass-card rounded-2xl w-full max-w-lg relative z-10 animate-scale-in"><div class="p-6 border-b" style="border-color: var(--border)"><h3 class="font-display text-xl font-bold" style="color: var(--fg)" id="teacherModalTitle">Tambah Guru</h3></div><form id="teacherForm" class="p-6 space-y-4"><input type="hidden" id="teacherIdInput"><div><label class="block text-sm mb-1">Nama</label><input type="text" id="teacherNameInput" required></div><div class="grid grid-cols-2 gap-4"><div><label class="block text-sm mb-1">NIP</label><input type="text" id="teacherNipInput" required></div><div><label class="block text-sm mb-1">Mapel</label><select id="teacherSubjectInput" required><option value="Matematika">Matematika</option><option value="IPA">IPA</option><option value="Bahasa Indonesia">B. Indonesia</option></select></div></div><div><label class="block text-sm mb-1">Status</label><select id="teacherStatusInput"><option value="active">Aktif</option><option value="inactive">Non-Aktif</option></select></div></form><div class="p-6 border-t flex gap-3 justify-end" style="border-color: var(--border)"><button onclick="closeTeacherModal()" class="px-6 py-3 rounded-xl font-medium border" style="border-color: var(--border)">Batal</button><button onclick="saveTeacher()" class="btn-primary px-6 py-3 rounded-xl font-medium text-white">Simpan</button></div></div></div>
+
+  <div id="classModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4"><div class="modal-backdrop absolute inset-0" onclick="closeClassModal()"></div><div class="glass-card rounded-2xl w-full max-w-lg relative z-10 animate-scale-in"><div class="p-6 border-b" style="border-color: var(--border)"><h3 class="font-display text-xl font-bold" style="color: var(--fg)" id="classModalTitle">Tambah Kelas</h3></div><form id="classForm" class="p-6 space-y-4"><input type="hidden" id="classIdInput"><div><label class="block text-sm mb-1">Nama Kelas</label><input type="text" id="classNameInput" required></div><div><label class="block text-sm mb-1">Wali Kelas</label><select id="classTeacherInput"></select></div></form><div class="p-6 border-t flex gap-3 justify-end" style="border-color: var(--border)"><button onclick="closeClassModal()" class="px-6 py-3 rounded-xl font-medium border" style="border-color: var(--border)">Batal</button><button onclick="saveClass()" class="btn-primary px-6 py-3 rounded-xl font-medium text-white">Simpan</button></div></div></div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-6 right-6 z-50 transform translate-y-20 opacity-0 transition-all duration-300"><div class="glass-card rounded-xl px-6 py-4 flex items-center gap-3"><svg class="w-5 h-5 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg><span id="toastMessage" style="color: var(--fg)">Berhasil!</span></div></div>
+
+  <script>
+    // ==================== DATA ====================
+    let students = [
+      { id: 1, name: 'Anisa Nurrahma', nis: '2024001', class: '12A', gender: 'P', status: 'active', parent: 'Bapak Hendra', phone: '081234567890', avgScore: 95.4, attendance: 98, ranking: 1, achievements: 5 },
+      { id: 2, name: 'Rizky Firmansyah', nis: '2024002', class: '11A', gender: 'L', status: 'active', parent: 'Bapak Ahmad', phone: '081234567891', avgScore: 94.2, attendance: 95, ranking: 2, achievements: 3 },
+      { id: 3, name: 'Dewi Anggraini', nis: '2024003', class: '10B', gender: 'P', status: 'active', parent: 'Ibu Sri', phone: '081234567892', avgScore: 93.8, attendance: 97, ranking: 3, achievements: 4 },
+      { id: 4, name: 'Bima Pratama', nis: '2024004', class: '12B', gender: 'L', status: 'active', parent: 'Bapak Joko', phone: '081234567893', avgScore: 92.5, attendance: 94, ranking: 4, achievements: 2 },
+      { id: 5, name: 'Sinta Aulia', nis: '2024005', class: '9A', gender: 'P', status: 'active', parent: 'Ibu Ratna', phone: '081234567894', avgScore: 91.7, attendance: 99, ranking: 5, achievements: 6 },
+      { id: 6, name: 'Ahmad Fauzan', nis: '2024006', class: '10A', gender: 'L', status: 'active', parent: 'Bapak Faisal', phone: '081234567895', avgScore: 88.5, attendance: 92, ranking: 8, achievements: 1 },
+    ];
+
+    let teachers = [
+      { id: 1, name: 'Ibu Siti Rahayu', nip: '198501012010012001', subject: 'Matematika', gender: 'P', status: 'active', waliKelas: '7A', phone: '081234567801', email: 'siti.rahayu@school.id' },
+      { id: 2, name: 'Bapak Agus Salim', nip: '198203152011012002', subject: 'Bahasa Indonesia', gender: 'L', status: 'active', waliKelas: '7B', phone: '081234567802', email: 'agus.salim@school.id' },
+      { id: 3, name: 'Ibu Dewi Lestari', nip: '198706202012012003', subject: 'Bahasa Inggris', gender: 'P', status: 'active', waliKelas: '8A', phone: '081234567803', email: 'dewi.lestari@school.id' },
+      { id: 4, name: 'Bapak Hendra Wijaya', nip: '198408102013012004', subject: 'IPA', gender: 'L', status: 'active', waliKelas: '8B', phone: '081234567804', email: 'hendra.wijaya@school.id' },
+      { id: 5, name: 'Ibu Ratna Sari', nip: '198912152014012005', subject: 'IPS', gender: 'P', status: 'active', waliKelas: '9A', phone: '081234567805', email: 'ratna.sari@school.id' },
+      { id: 6, name: 'Bapak Eko Santoso', nip: '198605102023012016', subject: 'IPA', gender: 'L', status: 'inactive', waliKelas: '', phone: '081234567816', email: 'eko.santoso@school.id' },
+    ];
+
+    let classes = [
+      { id: 1, name: '7A', grade: 7, students: 32, waliKelas: 'Ibu Siti Rahayu', room: 'Ruang 101' },
+      { id: 2, name: '7B', grade: 7, students: 30, waliKelas: 'Bapak Agus Salim', room: 'Ruang 102' },
+      { id: 3, name: '8A', grade: 8, students: 28, waliKelas: 'Ibu Dewi Lestari', room: 'Ruang 201' },
+      { id: 4, name: '12A', grade: 12, students: 28, waliKelas: 'Ibu Nur Aini', room: 'Ruang 601' },
+    ];
+
+    const subjects = [
+      { name: 'Matematika', score: 92, color: '#10b981' },
+      { name: 'Bahasa Indonesia', score: 95, color: '#06b6d4' },
+      { name: 'Bahasa Inggris', score: 98, color: '#8b5cf6' },
+      { name: 'IPA', score: 94, color: '#f59e0b' },
+    ];
+
+    const indicators = [
+      { name: 'Kedisiplinan', score: 95 },
+      { name: 'Kerjasama', score: 90 },
+      { name: 'Kreativitas', score: 88 },
+    ];
+
+    const observations = [
+      { teacher: 'Ibu Nur Aini', subject: 'Matematika', date: '15 Jan 2025', note: 'Anisa menunjukkan pemahaman yang sangat baik dalam materi kalkulus.' },
+    ];
+
+    const conversations = [
+      { id: 1, name: 'Bapak Hendra', avatar: 'BH', student: 'Anisa Nurrahma', class: '12A', lastMessage: 'Terima kasih atas informasinya...', time: '10:30', unread: 2 },
+    ];
+
+    const messages = [
+      { sender: 'parent', text: 'Selamat siang, Bu. Saya ingin menanyakan perkembangan Anisa.', time: '10:15' },
+      { sender: 'teacher', text: 'Selamat siang, Pak. Anisa sangat aktif di kelas.', time: '10:18' },
+    ];
+
+    // ==================== UTILS ====================
+    const $ = (id) => document.getElementById(id);
+    const getInitials = (name) => name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+    const formatDate = (date) => new Date(date).toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+    
+    function showToast(message) {
+      $('toastMessage').textContent = message;
+      $('toast').classList.remove('translate-y-20', 'opacity-0');
+      setTimeout(() => $('toast').classList.add('translate-y-20', 'opacity-0'), 3000);
+    }
+    
+    function getSubjectClass(subject) {
+      const map = { 'Matematika': 'subject-math', 'Bahasa Indonesia': 'subject-indonesian', 'Bahasa Inggris': 'subject-english', 'IPA': 'subject-science', 'IPS': 'subject-social' };
+      return map[subject] || 'badge-info';
+    }
+
+    // ==================== CORE FUNCTIONS ====================
+    function toggleTheme() {
+      const html = document.documentElement;
+      const isLight = html.getAttribute('data-theme') === 'light';
+      html.setAttribute('data-theme', isLight ? 'dark' : 'light');
+      $('themeIcon').innerHTML = isLight ? '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>' : '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>';
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-content').forEach(tab => tab.classList.add('hidden'));
+      document.querySelectorAll('.sidebar-item').forEach(item => item.classList.remove('active'));
+      $(`tab-${tabName}`).classList.remove('hidden');
+      document.querySelector(`[data-tab="${tabName}"]`).classList.add('active');
+      $('sidebar').classList.remove('open');
+    }
+
+    // ==================== STUDENTS CRUD ====================
+    function renderStudents() {
+      const search = $('studentSearch').value.toLowerCase();
+      const classF = $('classFilter').value;
+      const statusF = $('statusFilter').value;
+      let filtered = students.filter(s => (s.name.toLowerCase().includes(search) || s.nis.includes(search)) && (!classF || s.class === classF) && (!statusF || s.status === statusF));
+      
+      $('totalStudents').textContent = filtered.length;
+      $('studentsTableBody').innerHTML = filtered.map(s => `
+        <tr class="border-b table-row-hover transition-colors" style="border-color: var(--border)">
+          <td class="px-6 py-4"><div class="flex items-center gap-3"><div class="w-10 h-10 rounded-full bg-gradient-to-br from-emerald-400 to-cyan-400 flex items-center justify-center font-bold text-white text-sm">${getInitials(s.name)}</div><div><p class="font-medium" style="color: var(--fg)">${s.name}</p><p class="text-xs" style="color: var(--fg-muted)">${s.parent}</p></div></div></td>
+          <td class="px-6 py-4" style="color: var(--fg)">${s.nis}</td>
+          <td class="px-6 py-4"><span class="px-3 py-1 rounded-lg text-sm font-medium badge-success">${s.class}</span></td>
+          <td class="px-6 py-4"><span class="px-3 py-1 rounded-full text-xs font-medium ${s.status === 'active' ? 'badge-success' : 'badge-danger'}">${s.status === 'active' ? 'Aktif' : 'Tidak Aktif'}</span></td>
+          <td class="px-6 py-4"><div class="flex items-center justify-center gap-2">
+             <button onclick="viewStudent(${s.id})" class="p-2 rounded-lg hover:bg-white/10" title="Lihat"><svg class="w-4 h-4" style="color: var(--fg-muted)" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg></button>
+             <button onclick="editStudent(${s.id})" class="p-2 rounded-lg hover:bg-white/10" title="Edit"><svg class="w-4 h-4" style="color: var(--fg-muted)" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg></button>
+             <button onclick="deleteStudent(${s.id})" class="p-2 rounded-lg hover:bg-white/10" title="Hapus"><svg class="w-4 h-4 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></button>
+          </div></td>
+        </tr>
+      `).join('');
+    }
+    
+    function openStudentModal(id = null) {
+      $('studentForm').reset();
+      if (id) {
+        const s = students.find(x => x.id === id);
+        $('studentModalTitle').textContent = 'Edit Siswa';
+        $('studentIdInput').value = s.id;
+        $('studentNameInput').value = s.name;
+        $('studentNisInput').value = s.nis;
+        $('studentClassInput').value = s.class;
+        $('studentStatusInput').value = s.status;
+      } else {
+        $('studentModalTitle').textContent = 'Tambah Siswa';
+        $('studentIdInput').value = '';
+      }
+      $('studentModal').classList.remove('hidden');
+      $('studentModal').classList.add('flex');
+    }
+    
+    function closeStudentModal() { $('studentModal').classList.add('hidden'); $('studentModal').classList.remove('flex'); }
+    
+    function saveStudent() {
+      const id = $('studentIdInput').value;
+      const data = { name: $('studentNameInput').value, nis: $('studentNisInput').value, class: $('studentClassInput').value, status: $('studentStatusInput').value };
+      if (id) { const index = students.findIndex(x => x.id == id); students[index] = {...students[index], ...data}; showToast('Data siswa diupdate'); } 
+      else { const newId = students.length ? Math.max(...students.map(s => s.id)) + 1 : 1; students.push({id: newId, ...data}); showToast('Siswa ditambahkan'); }
+      closeStudentModal(); renderStudents();
+    }
+    
+    function deleteStudent(id) { if(confirm('Hapus siswa?')) { students = students.filter(s => s.id !== id); showToast('Siswa dihapus'); renderStudents(); } }
+    
+    const viewStudent = (id) => { switchTab('tracking'); $('trackingStudent').value = id; loadStudentProgress(); };
+    const editStudent = (id) => openStudentModal(id);
+
+    // ==================== TEACHERS CRUD ====================
+    function filterTeachers() { renderTeachers(); }
+    
+    function renderTeachers() {
+      const search = $('teacherSearch').value.toLowerCase();
+      const subjectF = $('subjectFilter').value;
+      const statusF = $('teacherStatusFilter').value;
+      let filtered = teachers.filter(t => (t.name.toLowerCase().includes(search) || t.nip.includes(search)) && (!subjectF || t.subject === subjectF) && (!statusF || t.status === statusF));
+      
+      $('totalTeachers').textContent = filtered.length;
+      $('teachersTableBody').innerHTML = filtered.map(t => `
+        <tr class="border-b table-row-hover transition-colors" style="border-color: var(--border)">
+          <td class="px-6 py-4"><div class="flex items-center gap-3"><div class="w-10 h-10 rounded-full bg-gradient-to-br from-cyan-400 to-violet-400 flex items-center justify-center font-bold text-white text-sm">${getInitials(t.name)}</div><div><p class="font-medium" style="color: var(--fg)">${t.name}</p><p class="text-xs" style="color: var(--fg-muted)">${t.email}</p></div></div></td>
+          <td class="px-6 py-4" style="color: var(--fg)">${t.nip}</td>
+          <td class="px-6 py-4"><span class="px-3 py-1 rounded-lg text-sm font-medium ${getSubjectClass(t.subject)}">${t.subject}</span></td>
+          <td class="px-6 py-4">${t.waliKelas ? `<span class="px-3 py-1 rounded-lg text-sm font-medium badge-warning">${t.waliKelas}</span>` : '<span style="color: var(--fg-muted)">-</span>'}</td>
+          <td class="px-6 py-4"><span class="px-3 py-1 rounded-full text-xs font-medium ${t.status === 'active' ? 'badge-success' : 'badge-danger'}">${t.status === 'active' ? 'Aktif' : 'Tidak Aktif'}</span></td>
+          <td class="px-6 py-4"><div class="flex items-center justify-center gap-2">
+             <button onclick="editTeacher(${t.id})" class="p-2 rounded-lg hover:bg-white/10" title="Edit"><svg class="w-4 h-4" style="color: var(--fg-muted)" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg></button>
+             <button onclick="deleteTeacher(${t.id})" class="p-2 rounded-lg hover:bg-white/10" title="Hapus"><svg class="w-4 h-4 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></button>
+          </div></td>
+        </tr>
+      `).join('');
+    }
+
+    function openTeacherModal(id = null) {
+      $('teacherForm').reset();
+      if (id) {
+        const t = teachers.find(x => x.id === id);
+        $('teacherModalTitle').textContent = 'Edit Guru';
+        $('teacherIdInput').value = t.id;
+        $('teacherNameInput').value = t.name;
+        $('teacherNipInput').value = t.nip;
+        $('teacherSubjectInput').value = t.subject;
+        $('teacherStatusInput').value = t.status;
+      } else {
+        $('teacherModalTitle').textContent = 'Tambah Guru';
+        $('teacherIdInput').value = '';
+      }
+      $('teacherModal').classList.remove('hidden');
+      $('teacherModal').classList.add('flex');
+    }
+    
+    function closeTeacherModal() { $('teacherModal').classList.add('hidden'); $('teacherModal').classList.remove('flex'); }
+    
+    function saveTeacher() {
+      const id = $('teacherIdInput').value;
+      const data = { name: $('teacherNameInput').value, nip: $('teacherNipInput').value, subject: $('teacherSubjectInput').value, status: $('teacherStatusInput').value };
+      if (id) { const index = teachers.findIndex(x => x.id == id); teachers[index] = {...teachers[index], ...data}; showToast('Data guru diupdate'); } 
+      else { const newId = teachers.length ? Math.max(...teachers.map(t => t.id)) + 1 : 1; teachers.push({id: newId, ...data}); showToast('Guru ditambahkan'); }
+      closeTeacherModal(); renderTeachers();
+    }
+
+    function deleteTeacher(id) { if(confirm('Hapus guru?')) { teachers = teachers.filter(t => t.id !== id); showToast('Guru dihapus'); renderTeachers(); } }
+    const editTeacher = (id) => openTeacherModal(id);
+
+    // ==================== CLASSES CRUD ====================
+    function renderClasses() {
+      const colors = { 7: 'from-emerald-500 to-emerald-600', 8: 'from-cyan-500 to-cyan-600', 12: 'from-indigo-500 to-indigo-600' };
+      $('classesGrid').innerHTML = classes.map(c => `
+        <div class="glass-card rounded-2xl overflow-hidden opacity-0 animate-slide-up">
+          <div class="h-2 bg-gradient-to-r ${colors[c.grade] || 'from-slate-500 to-slate-600'}"></div>
+          <div class="p-5">
+            <div class="flex justify-between items-start mb-3">
+              <h3 class="font-display font-bold text-xl">${c.name}</h3>
+              <div class="flex gap-1">
+                 <button onclick="editClass(${c.id})" class="p-1 rounded hover:bg-white/10 text-cyan-500"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg></button>
+                 <button onclick="deleteClass(${c.id})" class="p-1 rounded hover:bg-white/10 text-red-500"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></button>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 mb-2 text-sm" style="color: var(--fg-muted)"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg><span>${c.waliKelas}</span></div>
+            <div class="flex items-center gap-2 text-sm" style="color: var(--fg-muted)"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg><span>${c.students || 0} Siswa</span></div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function openClassModal(id = null) {
+      $('classTeacherInput').innerHTML = teachers.map(t => `<option value="${t.name}">${t.name}</option>`).join('');
+      $('classForm').reset();
+      if (id) {
+        const c = classes.find(x => x.id === id);
+        $('classModalTitle').textContent = 'Edit Kelas';
+        $('classIdInput').value = c.id;
+        $('classNameInput').value = c.name;
+        $('classTeacherInput').value = c.waliKelas;
+      } else {
+        $('classModalTitle').textContent = 'Tambah Kelas';
+        $('classIdInput').value = '';
+      }
+      $('classModal').classList.remove('hidden');
+      $('classModal').classList.add('flex');
+    }
+    
+    function closeClassModal() { $('classModal').classList.add('hidden'); $('classModal').classList.remove('flex'); }
+    
+    function saveClass() {
+      const id = $('classIdInput').value;
+      const name = $('classNameInput').value;
+      const teacher = $('classTeacherInput').value;
+      const grade = parseInt(name.charAt(0));
+      
+      if (id) {
+         const index = classes.findIndex(x => x.id == id);
+         classes[index] = {...classes[index], name: name, waliKelas: teacher, grade: grade};
+         showToast('Kelas diupdate');
+      } else {
+         const newId = classes.length ? Math.max(...classes.map(c => c.id)) + 1 : 1;
+         classes.push({id: newId, name: name, waliKelas: teacher, students: 0, grade: grade});
+         showToast('Kelas ditambahkan');
+      }
+      closeClassModal(); renderClasses();
+    }
+    
+    function deleteClass(id) { if(confirm('Hapus kelas?')) { classes = classes.filter(c => c.id !== id); showToast('Kelas dihapus'); renderClasses(); } }
+    const editClass = (id) => openClassModal(id);
+
+    // ==================== ATTENDANCE ====================
+    function loadAttendance() {
+      const tbody = $('attendanceTableBody');
+      const selectedClass = $('attendanceClass').value;
+      const classStudents = students.filter(s => s.class === selectedClass);
+      let present = 0, sick = 0;
+      
+      tbody.innerHTML = classStudents.map((s, i) => {
+        const status = Math.random() > 0.1 ? 'present' : 'sick';
+        if (status === 'present') present++; else sick++;
+        return `
+        <tr class="border-b table-row-hover transition-colors" style="border-color: var(--border)">
+          <td class="px-6 py-3">${i + 1}</td>
+          <td class="px-6 py-3"><div class="flex items-center gap-3"><div class="w-8 h-8 rounded-full bg-gradient-to-br from-emerald-400 to-cyan-400 flex items-center justify-center font-bold text-white text-xs">${getInitials(s.name)}</div><span>${s.name}</span></div></td>
+          <td class="px-6 py-3 text-center"><input type="radio" name="att_${i}" value="present" ${status === 'present' ? 'checked' : ''} class="w-4 h-4 accent-emerald-500"></td>
+          <td class="px-6 py-3 text-center"><input type="radio" name="att_${i}" value="sick" ${status === 'sick' ? 'checked' : ''} class="w-4 h-4 accent-amber-500"></td>
+          <td class="px-6 py-3 text-center"><input type="radio" name="att_${i}" value="permission" class="w-4 h-4 accent-cyan-500"></td>
+          <td class="px-6 py-3 text-center"><input type="radio" name="att_${i}" value="absent" class="w-4 h-4 accent-red-500"></td>
+        </tr>`;
+      }).join('');
+      
+      $('presentCount').textContent = present;
+      $('sickCount').textContent = sick;
+      $('totalAttendance').textContent = classStudents.length;
+    }
+    
+    function saveAttendance() { showToast('Absensi disimpan!'); }
+
+    // ==================== TRACKING ====================
+    function renderTrackingStudentSelect() { $('trackingStudent').innerHTML = students.map(s => `<option value="${s.id}">${s.name} - ${s.class}</option>`).join(''); }
+    
+    function loadStudentProgress() {
+      const student = students.find(s => s.id == $('trackingStudent').value);
+      if (!student) return;
+      
+      $('studentAvatar').textContent = getInitials(student.name);
+      $('studentName').textContent = student.name;
+      $('avgScore').textContent = student.avgScore;
+      $('attendanceRate').textContent = student.attendance + '%';
+      
+      $('subjectProgress').innerHTML = subjects.map(s => `
+        <div><div class="flex justify-between mb-2"><span class="text-sm">${s.name}</span><span class="text-sm font-medium">${s.score}</span></div>
+        <div class="h-2 rounded-full" style="background: rgba(148, 163, 184, 0.2)"><div class="h-full rounded-full" style="width: ${s.score}%; background: ${s.color}"></div></div></div>
+      `).join('');
+      
+      $('indicatorProgress').innerHTML = indicators.map(i => `
+        <div class="flex items-center gap-4"><div class="w-10 h-10 rounded-xl bg-emerald-500/20 flex items-center justify-center"><svg class="w-5 h-5 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></div>
+        <div class="flex-1"><div class="flex justify-between mb-1"><span class="text-sm">${i.name}</span><span class="text-sm font-medium">${i.score}%</span></div><div class="h-1.5 rounded-full" style="background: rgba(148, 163, 184, 0.2)"><div class="h-full rounded-full bg-emerald-500" style="width: ${i.score}%"></div></div></div></div>
+      `).join('');
+      
+      $('observationNotes').innerHTML = observations.map(o => `
+        <div class="p-4 rounded-xl" style="background: rgba(16, 185, 129, 0.05); border-left: 3px solid #10b981"><div class="flex items-center justify-between mb-2"><div class="flex items-center gap-2"><span class="font-medium text-sm">${o.teacher}</span><span class="text-xs px-2 py-0.5 rounded badge-success">${o.subject}</span></div><span class="text-xs" style="color: var(--fg-muted)">${o.date}</span></div><p class="text-sm" style="color: var(--fg-muted)">${o.note}</p></div>
+      `).join('');
+    }
+
+    // ==================== FINANCE ====================
+    function renderFinance() {
+      const months = ['Januari', 'Februari', 'Maret'];
+      $('financeTableBody').innerHTML = students.slice(0, 5).map((s, i) => {
+        const isPaid = Math.random() > 0.3;
+        return `
+        <tr class="border-b table-row-hover transition-colors" style="border-color: var(--border)">
+          <td class="px-6 py-4"><div class="flex items-center gap-3"><div class="w-10 h-10 rounded-full bg-gradient-to-br from-emerald-400 to-cyan-400 flex items-center justify-center font-bold text-white text-sm">${getInitials(s.name)}</div><span>${s.name}</span></div></td>
+          <td class="px-6 py-4">${months[i % 3]} 2025</td>
+          <td class="px-6 py-4 font-medium">Rp 450.000</td>
+          <td class="px-6 py-4"><span class="px-3 py-1 rounded-full text-xs font-medium ${isPaid ? 'badge-success' : 'badge-warning'}">${isPaid ? 'Lunas' : 'Belum Lunas'}</span></td>
+        </tr>`;
+      }).join('');
+    }
+
+    // ==================== MESSAGES ====================
+    function renderConversations() {
+      $('conversationList').innerHTML = conversations.map(c => `
+        <div class="p-4 hover:bg-white/5 cursor-pointer transition-colors ${c.unread > 0 ? 'bg-emerald-500/5' : ''}">
+          <div class="flex items-center gap-3"><div class="w-12 h-12 rounded-full bg-gradient-to-br from-emerald-400 to-cyan-400 flex items-center justify-center font-bold text-white">${c.avatar}</div>
+          <div class="flex-1 min-w-0"><div class="flex items-center justify-between"><p class="font-medium">${c.name}</p><span class="text-xs" style="color: var(--fg-muted)">${c.time}</span></div><p class="text-sm truncate" style="color: var(--fg-muted)">${c.lastMessage}</p></div>
+          ${c.unread > 0 ? `<span class="w-5 h-5 rounded-full bg-emerald-500 text-white text-xs flex items-center justify-center">${c.unread}</span>` : ''}
+          </div>
+        </div>
+      `).join('');
+    }
+    
+    function renderMessages() {
+      $('chatMessages').innerHTML = messages.map(m => `
+        <div class="flex ${m.sender === 'teacher' ? 'justify-end' : 'justify-start'}">
+          <div class="max-w-[80%] p-4 rounded-2xl ${m.sender === 'teacher' ? 'bg-gradient-to-br from-emerald-500 to-cyan-500 text-white' : ''}" style="${m.sender === 'parent' ? 'background: rgba(148, 163, 184, 0.15)' : ''}">
+            <p class="text-sm" style="${m.sender === 'parent' ? 'color: var(--fg)' : ''}">${m.text}</p>
+            <p class="text-xs mt-1 ${m.sender === 'teacher' ? 'text-white/70' : ''}" style="${m.sender === 'parent' ? 'color: var(--fg-muted)' : ''}">${m.time}</p>
+          </div>
+        </div>
+      `).join('');
+    }
+    
+    function sendMessage() {
+      const input = $('messageInput');
+      if (input.value.trim()) {
+        messages.push({ sender: 'teacher', text: input.value, time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) });
+        input.value = ''; renderMessages(); showToast('Pesan terkirim!');
+      }
+    }
+
+    // ==================== INIT ====================
+    function init() {
+      $('currentDate').textContent = formatDate(new Date());
+      $('attendanceDate').valueAsDate = new Date();
+      
+      renderStudents();
+      renderTeachers();
+      renderClasses();
+      loadAttendance();
+      renderTrackingStudentSelect();
+      loadStudentProgress();
+      renderFinance();
+      renderConversations();
+      renderMessages();
+
+      $('mobileMenuBtn').addEventListener('click', () => $('sidebar').classList.toggle('open'));
+      document.addEventListener('click', (e) => { const sidebar = $('sidebar'); const menuBtn = $('mobileMenuBtn'); if (window.innerWidth < 1024 && !sidebar.contains(e.target) && !menuBtn.contains(e.target)) sidebar.classList.remove('open'); });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeStudentModal(); closeTeacherModal(); closeClassModal(); $('sidebar').classList.remove('open'); } });
+      $('messageInput').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } });
+    }
+
+    document.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
